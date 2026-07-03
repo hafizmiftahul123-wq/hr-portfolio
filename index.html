@@ -9,9 +9,27 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
-        body { background-color: #E5E9F0; padding: 40px; display: flex; flex-direction: column; gap: 60px; align-items: center; }
         
-        /* Slide Canvas Base */
+        /* Menggunakan flex dan transform scale agar slide pas di layar pembaca tanpa terpotong */
+        body { 
+            background-color: #E5E9F0; 
+            padding: 40px 20px; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 40px; 
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        /* Container Pembungkus Slide agar tidak merusak layout asli */
+        .slide-wrapper {
+            max-width: 100%;
+            overflow: auto;
+            background: transparent;
+            padding: 10px;
+        }
+
+        /* Slide Canvas Base dengan optimasi responsif skala */
         .slide {
             width: 1920px;
             height: 1080px;
@@ -21,10 +39,29 @@
             overflow: hidden;
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
             padding: 80px 100px;
+            flex-shrink: 0;
+        }
+
+        /* Responsivitas Otomatis Menggunakan CSS modern */
+        @media (max-width: 1960px) {
+            body { padding: 20px 10px; gap: 20px; }
+            .slide {
+                transform: scale(calc(window.innerWidth / 1920 * 0.95)); /* Mengurangi skala sesuai lebar layar */
+                transform-origin: top center;
+                margin-bottom: calc(-1080px + (1080px * calc(window.innerWidth / 1920 * 0.95)));
+            }
+        }
+        
+        /* fallback jitu jika transform di atas terlalu agresif di browser tertentu */
+        @media (max-width: 1400px) {
+            .slide { transform: scale(0.65); transform-origin: top center; margin-bottom: -380px; }
+        }
+        @media (max-width: 1100px) {
+            .slide { transform: scale(0.5); transform-origin: top center; margin-bottom: -540px; }
         }
 
         /* Slide 1: Cover */
-        .cover-grid { display: flex; height: 100%; align-items: center; justify-content: space-between; }
+        .cover-grid { display: flex; height: 100%; align-items: center; justify-content: space-between; position: relative; z-index: 2; }
         .cover-left { width: 60%; display: flex; flex-direction: column; height: 100%; justify-content: space-between; }
         .cover-right { width: 40%; display: flex; justify-content: center; align-items: center; position: relative; }
         
@@ -40,133 +77,137 @@
         .dash-row { display: flex; gap: 10px; width: 100%; }
         .dash-card { background: #F7F9FC; height: 60px; flex: 1; border-radius: 4px; border: 1px solid #EAECF0; padding: 8px; }
         .dash-chart { background: #1F4E79; height: 130px; width: 100%; border-radius: 4px; margin-top: auto; opacity: 0.8; }
-        .glow-bg { width: 400px; height: 400px; background: radial-gradient(circle, rgba(79,142,247,0.12) 0%, rgba(255,255,255,0) 70%); position: absolute; z-index: 0; }
+        .glow-bg { width: 500px; height: 500px; background: radial-gradient(circle, rgba(79,142,247,0.15) 0%, rgba(255,255,255,0) 70%); position: absolute; z-index: 1; top: 50%; left: 50%; transform: translate(-50%, -50%); }
 
         /* Slide 2: About Me */
-        .about-grid { display: flex; gap: 60px; height: 100%; }
+        .about-grid { display: flex; gap: 60px; height: 100%; position: relative; z-index: 2; }
         .about-left { width: 32%; background: #FFFFFF; border-radius: 12px; padding: 40px; box-shadow: 0 4px 20px rgba(0,0,0,0.02); display: flex; flex-direction: column; align-items: center; text-align: center; border: 1px solid #EAECF0;}
-        .about-right { width: 68%; display: flex; flex-direction: column; gap: 30px; }
+        .about-right { width: 68%; display: flex; flex-direction: column; gap: 35px; }
         
-        .profile-img { width: 160px; height: 160px; border-radius: 50%; background: #1F4E79; margin-bottom: 24px; border: 4px solid #FFFFFF; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+        .profile-img { width: 160px; height: 160px; border-radius: 50%; background: #1F4E79; margin-bottom: 24px; border: 4px solid #FFFFFF; box-shadow: 0 10px 25px rgba(0,0,0,0.05); display: flex; align-items: center; justify-content: center; color: white; font-size: 12px; }
         .profile-name { font-size: 26px; font-weight: 700; color: #16324F; margin-bottom: 8px; }
-        .profile-tag { font-size: 14px; color: #6B7280; margin-bottom: 30px; }
+        .profile-tag { font-size: 14px; color: #6B7280; margin-bottom: 30px; line-height: 1.4; }
         
         .section-title { font-size: 36px; font-weight: 700; color: #16324F; margin-bottom: 10px; }
-        .exec-summary { font-size: 16px; color: #222222; line-height: 1.6; font-weight: 400; max-width: 90%; }
+        .exec-summary { font-size: 16px; color: #222222; line-height: 1.6; font-weight: 400; max-width: 95%; }
         
         /* Quadrant Cards */
-        .quadrant { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
+        .quadrant { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
         .q-card { background: #FFFFFF; padding: 20px; border-radius: 8px; border: 1px solid #EAECF0; display: flex; align-items: center; gap: 14px; }
-        .q-icon { width: 10px; height: 10px; background: #4F8EF7; transform: rotate(45deg); }
+        .q-icon { width: 10px; height: 10px; background: #4F8EF7; transform: rotate(45deg); flex-shrink: 0; }
         .q-text { font-size: 15px; font-weight: 600; color: #16324F; }
 
         /* Taxonomy System */
         .taxonomy-section { margin-top: auto; }
-        .tax-title { font-size: 18px; font-weight: 700; color: #16324F; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 2px; }
+        .tax-title { font-size: 14px; font-weight: 700; color: #6B7280; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 2px; }
         .tax-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; border-top: 1px solid #E5E9F0; padding-top: 20px; }
-        .tax-col h4 { font-size: 13px; color: #4F8EF7; margin-bottom: 12px; font-weight: 700; text-transform: uppercase; }
+        .tax-col h4 { font-size: 12px; color: #4F8EF7; margin-bottom: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
         .tag-container { display: flex; flex-wrap: wrap; gap: 6px; }
         .tag { background: #FFFFFF; border: 1px solid #EAECF0; padding: 6px 12px; border-radius: 4px; font-size: 12px; color: #222222; font-weight: 400; }
         
         /* Decor Line */
-        .v-line { width: 1px; background-color: rgba(107, 114, 128, 0.15); height: 100%; position: absolute; left: 60%; top: 0; }
+        .v-line { width: 1px; background-color: rgba(107, 114, 128, 0.1); height: 100%; position: absolute; left: 58%; top: 0; z-index: 1; }
     </style>
 </head>
 <body>
 
-    <!-- SLIDE 1: COVER -->
-    <div class="slide">
-        <div class="v-line"></div>
-        <div class="cover-grid">
-            <div class="cover-left">
-                <div>
-                    <div class="eyebrow">Human Resources Portfolio</div>
-                    <h1 class="main-title">Business-Oriented<br>HR Projects.</h1>
-                </div>
-                <div class="meta-block">
-                    Prepared by<br>
-                    <strong>Miftahul Hafiz</strong><br>
-                    Human Resources • HR Analytics • Excel Dashboard
-                </div>
-            </div>
-            <div class="cover-right">
-                <div class="glow-bg"></div>
-                <div class="laptop-mockup">
-                    <div class="dashboard-sim">
-                        <div style="font-size:10px; font-weight:700; color:#16324F">RECRUITMENT & PERFORMANCE ANALYTICS</div>
-                        <div class="dash-row">
-                            <div class="dash-card"><div style="width:40%;height:6px;background:#4F8EF7;border-radius:2px"></div></div>
-                            <div class="dash-card"><div style="width:60%;height:6px;background:#1F4E79;border-radius:2px"></div></div>
-                            <div class="dash-card"><div style="width:30%;height:6px;background:#6B7280;border-radius:2px"></div></div>
-                        </div>
-                        <div class="dash-chart"></div>
+    <!-- CONTAINER SLIDE 1: COVER -->
+    <div class="slide-wrapper">
+        <div class="slide">
+            <div class="v-line"></div>
+            <div class="cover-grid">
+                <div class="cover-left">
+                    <div>
+                        <div class="eyebrow">Human Resources Portfolio</div>
+                        <h1 class="main-title">Business-Oriented<br>HR Projects.</h1>
                     </div>
-                    <div class="laptop-base"></div>
+                    <div class="meta-block">
+                        Prepared by<br>
+                        <strong>Miftahul Hafiz</strong><br><br>
+                        Human Resources • HR Analytics • Excel Dashboard
+                    </div>
+                </div>
+                <div class="cover-right">
+                    <div class="glow-bg"></div>
+                    <div class="laptop-mockup" style="z-index: 2;">
+                        <div class="dashboard-sim">
+                            <div style="font-size:10px; font-weight:700; color:#16324F; letter-spacing: 1px;">RECRUITMENT & PERFORMANCE ANALYTICS</div>
+                            <div class="dash-row">
+                                <div class="dash-card"><div style="width:40%;height:6px;background:#4F8EF7;border-radius:2px"></div></div>
+                                <div class="dash-card"><div style="width:60%;height:6px;background:#1F4E79;border-radius:2px"></div></div>
+                                <div class="dash-card"><div style="width:30%;height:6px;background:#6B7280;border-radius:2px"></div></div>
+                            </div>
+                            <div class="dash-chart"></div>
+                        </div>
+                        <div class="laptop-base"></div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- SLIDE 2: ABOUT ME -->
-    <div class="slide">
-        <div class="about-grid">
-            <div class="about-left">
-                <div class="profile-img"></div>
-                <h2 class="profile-name">Miftahul Hafiz</h2>
-                <p class="profile-tag">Human Resources<br>Management Graduate</p>
-                <div style="text-align: left; width: 100%; border-top: 1px solid #EAECF0; padding-top: 20px;">
-                    <span style="font-size:11px; font-weight:700; color:#6B7280; text-transform:uppercase; letter-spacing:1px;">Focus Area</span>
-                    <p style="font-size:13px; color:#16324F; margin-top:4px; font-weight:600;">Data-Driven HR Strategy, Workforce Optimization & Systems Administration.</p>
-                </div>
-            </div>
-            <div class="about-right">
-                <div>
-                    <h2 class="section-title">About Me</h2>
-                    <p class="exec-summary">
-                        Management graduate with a deep passion for Human Resources and HR Analytics. Focused on bridging the gap between talent administration and business intelligence through data-driven decision-making, metric tracking, and continuous process optimization.
-                    </p>
-                </div>
-                
-                <div>
-                    <div style="font-size:12px; font-weight:700; color:#6B7280; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px;">Professional Mindset</div>
-                    <div class="quadrant">
-                        <div class="q-card"><div class="q-icon"></div><div class="q-text">Analytical Thinking</div></div>
-                        <div class="q-card"><div class="q-icon"></div><div class="q-text">Business-Oriented</div></div>
-                        <div class="q-card"><div class="q-icon"></div><div class="q-text">Continuous Learning</div></div>
-                        <div class="q-card"><div class="q-icon"></div><div class="q-text">Attention to Detail</div></div>
+    <!-- CONTAINER SLIDE 2: ABOUT ME -->
+    <div class="slide-wrapper">
+        <div class="slide">
+            <div class="about-grid">
+                <div class="about-left">
+                    <div class="profile-img">[ Tempat Foto Lingkaran ]</div>
+                    <h2 class="profile-name">Miftahul Hafiz</h2>
+                    <p class="profile-tag">Human Resources<br>Management Graduate</p>
+                    <div style="text-align: left; width: 100%; border-top: 1px solid #EAECF0; padding-top: 20px;">
+                        <span style="font-size:11px; font-weight:700; color:#6B7280; text-transform:uppercase; letter-spacing:1px;">Focus Area</span>
+                        <p style="font-size:13px; color:#16324F; margin-top:6px; font-weight:600; line-height: 1.4;">Data-Driven HR Strategy, Workforce Optimization & Systems Administration.</p>
                     </div>
                 </div>
+                <div class="about-right">
+                    <div>
+                        <h2 class="section-title">About Me</h2>
+                        <p class="exec-summary">
+                            Management graduate with a deep passion for Human Resources and HR Analytics. Focused on bridging the gap between talent administration and business intelligence through data-driven decision-making, metric tracking, and continuous process optimization.
+                        </p>
+                    </div>
+                    
+                    <div>
+                        <div style="font-size:11px; font-weight:700; color:#6B7280; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px;">Professional Mindset</div>
+                        <div class="quadrant">
+                            <div class="q-card"><div class="q-icon"></div><div class="q-text">Analytical Thinking</div></div>
+                            <div class="q-card"><div class="q-icon"></div><div class="q-text">Business-Oriented</div></div>
+                            <div class="q-card"><div class="q-icon"></div><div class="q-text">Continuous Learning</div></div>
+                            <div class="q-card"><div class="q-icon"></div><div class="q-text">Attention to Detail</div></div>
+                        </div>
+                    </div>
 
-                <div class="taxonomy-section">
-                    <h3 class="tax-title">Core Competencies</h3>
-                    <div class="tax-grid">
-                        <div class="tax-col">
-                            <h4>HR Competencies</h4>
-                            <div class="tag-container">
-                                <span class="tag">Recruitment</span><span class="tag">Payroll Admin</span>
-                                <span class="tag">Attendance</span><span class="tag">Screening</span>
-                                <span class="tag">Employee Database</span>
+                    <div class="taxonomy-section">
+                        <h3 class="tax-title">Core Competencies</h3>
+                        <div class="tax-grid">
+                            <div class="tax-col">
+                                <h4>HR Competencies</h4>
+                                <div class="tag-container">
+                                    <span class="tag">Recruitment</span><span class="tag">Payroll Admin</span>
+                                    <span class="tag">Attendance</span><span class="tag">Screening</span>
+                                    <span class="tag">Employee Database</span>
+                                </div>
                             </div>
-                        </div>
-                        <div class="tax-col">
-                            <h4>Data & Analytics</h4>
-                            <div class="tag-container">
-                                <span class="tag">Advanced Excel</span><span class="tag">Pivot Tables</span>
-                                <span class="tag">Dashboards</span><span class="tag">KPI Reporting</span>
-                                <span class="tag">Data Validation</span>
+                            <div class="tax-col">
+                                <h4>Data & Analytics</h4>
+                                <div class="tag-container">
+                                    <span class="tag">Advanced Excel</span><span class="tag">Pivot Tables</span>
+                                    <span class="tag">Dashboards</span><span class="tag">KPI Reporting</span>
+                                    <span class="tag">Data Validation</span>
+                                </div>
                             </div>
-                        </div>
-                        <div class="tax-col">
-                            <h4>Digital Tools & Skills</h4>
-                            <div class="tag-container">
-                                <span class="tag">Power BI</span><span class="tag">Notion</span>
-                                <span class="tag">Trello</span><span class="tag">Problem Solving</span>
-                                <span class="tag">Critical Thinking</span>
+                            <div class="tax-col">
+                                <h4>Digital Tools & Skills</h4>
+                                <div class="tag-container">
+                                    <span class="tag">Power BI</span><span class="tag">Notion</span>
+                                    <span class="tag">Trello</span><span class="tag">Problem Solving</span>
+                                    <span class="tag">Critical Thinking</span>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
 
+                </div>
             </div>
         </div>
     </div>
